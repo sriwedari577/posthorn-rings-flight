@@ -8,10 +8,19 @@ import { currentTarget, approachInfo, predictedImpact } from './flight.js';
 function panel(ctx, x, y, w, h) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 10);
-  ctx.fillStyle = PALETTE.hudBg;
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, 'rgba(38,56,70,0.82)');
+  grad.addColorStop(1, 'rgba(20,32,42,0.82)');
+  ctx.fillStyle = grad;
   ctx.fill();
   ctx.strokeStyle = PALETTE.hudLine;
   ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.beginPath(); // gold top rule ties every panel to the poster palette
+  ctx.moveTo(x + 10, y + 1.5);
+  ctx.lineTo(x + w - 10, y + 1.5);
+  ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+  ctx.lineWidth = 2;
   ctx.stroke();
 }
 
@@ -171,7 +180,15 @@ function drawBurst(ctx, w, h, state) {
   const alpha = age < 0.15 ? age / 0.15 : clamp(1 - (age - 1.2) / 0.7, 0, 1);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = '900 40px system-ui, sans-serif';
+  ctx.font = '900 42px system-ui, sans-serif';
+  const bw = ctx.measureText(state.burst.text).width;
+  ctx.beginPath();
+  ctx.roundRect(w * 0.52 - bw / 2 - 26, h * 0.27 - rise - 44, bw + 52, 58, 14);
+  ctx.fillStyle = 'rgba(24,38,48,0.72)';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.lineWidth = 7;
   ctx.strokeStyle = 'rgba(34,48,58,0.85)';
@@ -244,6 +261,13 @@ export function drawCaption(ctx, w, h, text) {
   ctx.fillStyle = PALETTE.cream;
   ctx.textAlign = 'center';
   ctx.fillText(text, w / 2, y + 33);
+  // Small gold post-horn dot either side of the caption.
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(w / 2 + side * (tw / 2 + 12), y + 24, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fill();
+  }
 }
 
 function drawControlsHint(ctx, w, h) {

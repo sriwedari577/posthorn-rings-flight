@@ -72,10 +72,10 @@ const input = createInput(canvas, {
 if (state.mode === 'title') {
   state.x = -720; state.z = -320; state.y = 305;
   state.heading = 0.92; state.speed = 52; state.throttle = 0.72;
-  state.bank = 0.18; state.time = 118; state.score = 0;
+  state.bank = 0.38; state.time = 118; state.score = 0;
   // Foreground ring by the nose, same poster composition as the cover shot —
   // not the distant first course ring lost over the peaks.
-  state.rings[0] = { x: -343, z: -221, y: 270, done: false };
+  state.rings[0] = { x: -373, z: -231, y: 269, done: false };
 }
 
 let last = performance.now();

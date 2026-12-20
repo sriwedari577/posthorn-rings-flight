@@ -44,19 +44,24 @@ export function groundColour(x, z) {
   const r = Math.hypot(x, z);
   if (r > 4700) return groundNoise(x, z, 500) > 0.45 ? PALETTE.rock : PALETTE.rockDark;
   const townD = dist2(x, z, town.x, town.z);
-  if (townD < 780) {
-    // Paved harbour streets: warm stone blocks with the odd garden green.
-    const block = cellHash(Math.floor(x / 150), Math.floor(z / 150), 21);
-    return block > 0.82 ? PALETTE.meadow : (block > 0.4 ? '#e6d3ac' : '#dcc49a');
+  if (townD < 820) {
+    // Paved harbour streets: warm stone blocks, gardens, a market square.
+    const block = cellHash(Math.floor(x / 130), Math.floor(z / 130), 21);
+    if (block > 0.88) return '#b4552d';
+    return block > 0.78 ? PALETTE.meadow : (block > 0.55 ? '#e6d3ac' : (block > 0.3 ? '#dcc49a' : '#d2b98c'));
   }
   const n = groundNoise(x, z, 850);
-  if (n > 0.62) return PALETTE.pineDark;
-  if (n > 0.52) return PALETTE.pine;
-  // Patchwork fields east and south of town.
-  const cell = cellHash(Math.floor(x / 340), Math.floor(z / 340), 33);
-  if (cell > 0.66) return PALETTE.fieldA;
-  if (cell > 0.36) return PALETTE.fieldB;
-  if (cell > 0.14) return PALETTE.fieldC;
+  if (n > 0.64) return PALETTE.pineDark;
+  if (n > 0.545) return PALETTE.pine;
+  if (n > 0.50) return '#3d8560';
+  // Patchwork fields: smaller cells, seven tones, ploughed earth among them.
+  const cell = cellHash(Math.floor(x / 255), Math.floor(z / 255), 33);
+  if (cell > 0.80) return '#b98a5a'; // ploughed
+  if (cell > 0.64) return PALETTE.fieldA;
+  if (cell > 0.48) return PALETTE.fieldB;
+  if (cell > 0.33) return PALETTE.fieldC;
+  if (cell > 0.20) return '#97c46f';
+  if (cell > 0.10) return '#e8d189';
   return PALETTE.meadow;
 }
 
@@ -99,7 +104,7 @@ function buildHouses(rng) {
 
 function buildTrees(rng) {
   const trees = [];
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 2100; i++) {
     const x = -4600 + rng() * 9200;
     const z = -4600 + rng() * 9200;
     if (isWater(x, z) || nearRunway(x, z, 90)) continue;
@@ -113,18 +118,48 @@ function buildTrees(rng) {
 
 function buildPeaks(rng) {
   const peaks = [];
-  for (let i = 0; i < 34; i++) {
-    const a = (i / 34) * Math.PI * 2 + rng() * 0.12;
-    const r = 5400 + rng() * 900;
+  for (let i = 0; i < 38; i++) {
+    const a = (i / 38) * Math.PI * 2 + rng() * 0.16;
+    const r = 5200 + rng() * 1150;
+    // Deliberately uneven skyline: giants beside saddles, broad beside narrow.
+    const giant = rng() > 0.78;
     peaks.push({
       kind: 'peak', x: Math.sin(a) * r, z: Math.cos(a) * r,
-      h: 600 + rng() * 640, w: 1250 + rng() * 1150, tone: rng(),
+      h: giant ? 1050 + rng() * 420 : 430 + rng() * 620,
+      w: 950 + rng() * 1550, tone: rng(),
     });
   }
-  // Two nearer foothills so the valley has a middle distance.
+  // Nearer foothills at varied heights so the valley has a middle distance.
   peaks.push({ kind: 'peak', x: -3900, z: -2600, h: 520, w: 1700, tone: 0.4 });
-  peaks.push({ kind: 'peak', x: 4100, z: 2900, h: 580, w: 1800, tone: 0.7 });
+  peaks.push({ kind: 'peak', x: 4100, z: 2900, h: 640, w: 1850, tone: 0.7 });
+  peaks.push({ kind: 'peak', x: -3300, z: 3400, h: 430, w: 1400, tone: 0.2 });
+  peaks.push({ kind: 'peak', x: 3600, z: -3300, h: 760, w: 2100, tone: 0.85 });
   return peaks;
+}
+
+// The working harbour: cranes over the quay, warehouses behind them,
+// container stacks on the apron, freighters riding at anchor on the lake.
+function buildHarbour(rng) {
+  const out = [
+    { kind: 'crane', x: -60, z: -520, h: 250 },
+    { kind: 'crane', x: 90, z: 430, h: 285 },
+    { kind: 'crane', x: -20, z: 780, h: 235 },
+    { kind: 'ship', x: -320, z: 330, tone: 0.3 },
+    { kind: 'ship', x: -1150, z: 1050, tone: 0.7 },
+    { kind: 'ship', x: -900, z: -620, tone: 0.1 },
+    { kind: 'containers', x: -30, z: 560, tone: rng() },
+    { kind: 'containers', x: 110, z: 380, tone: rng() },
+    { kind: 'containers', x: 40, z: 820, tone: rng() },
+  ];
+  const walls = ['#e8d3ac', '#dfc294', '#f0e2c4'];
+  for (let i = 0; i < 6; i++) {
+    out.push({
+      kind: 'warehouse', x: 360 + (i % 2) * 170, z: -520 + i * 260,
+      w: 96 + rng() * 30, d: 155 + rng() * 45, h: 52 + rng() * 20,
+      wall: walls[i % walls.length], roof: i % 3 === 2 ? PALETTE.roofBlue : PALETTE.roof,
+    });
+  }
+  return out;
 }
 
 function buildBoats(rng) {
@@ -175,6 +210,7 @@ export function buildWorld() {
     ...buildHouses(rng),
     ...buildTrees(rng),
     ...buildBoats(rng),
+    ...buildHarbour(rng),
     { kind: 'lighthouse', x: -420, z: 1180, h: 210 },
     { kind: 'windmill', x: 2150, z: -650, h: 150 },
     { kind: 'windmill', x: -1150, z: -2250, h: 140 },
